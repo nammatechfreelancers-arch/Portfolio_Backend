@@ -30,10 +30,14 @@ public class OtpService {
     private int otpExpiryMinutes;
 
     @Transactional
-    public void generateAndSendLoginOtp(String email) {
+    public void generateAndSendLoginOtp(String email, boolean isFirstLogin) {
         String otp = generateOtp();
         saveOtp(email, otp);
-        sendLoginOtpToOwner(email, otp);
+        if (isFirstLogin) {
+            sendLoginOtpToOwner(email, otp);
+        } else {
+            sendLoginOtpToUser(email, otp);
+        }
     }
 
     @Transactional
@@ -85,6 +89,31 @@ public class OtpService {
     private String generateOtp() {
         SecureRandom random = new SecureRandom();
         return String.valueOf(100000 + random.nextInt(900000));
+    }
+
+    private void sendLoginOtpToUser(String userEmail, String otp) {
+        String subject = "Nammatech - Login OTP";
+        String html = "<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden'>"
+                + "<div style='background:#1a1a2e;padding:24px;text-align:center'>"
+                + "<h1 style='color:#ffffff;margin:0;font-size:28px'>Nammatech</h1>"
+                + "<p style='color:#a0a0b0;margin:4px 0 0'>Portfolio Management Platform</p>"
+                + "</div>"
+                + "<div style='padding:32px'>"
+                + "<h2 style='color:#1a1a2e;margin-top:0'>Your Login OTP</h2>"
+                + "<p style='color:#444'>Use the OTP below to complete your login to Nammatech.</p>"
+                + "<div style='background:#1a1a2e;border-radius:8px;padding:24px;text-align:center;margin:24px 0'>"
+                + "<p style='color:#a0a0b0;margin:0 0 8px;font-size:14px'>One-Time Password</p>"
+                + "<h1 style='color:#ffffff;letter-spacing:12px;margin:0;font-size:36px'>" + otp + "</h1>"
+                + "<p style='color:#a0a0b0;margin:8px 0 0;font-size:12px'>Valid for " + otpExpiryMinutes + " minutes</p>"
+                + "</div>"
+                + "<p style='color:#888;font-size:13px'>If you did not attempt to login, please secure your account immediately.</p>"
+                + "</div>"
+                + "<div style='background:#f5f5f5;padding:16px;text-align:center'>"
+                + "<p style='color:#aaa;font-size:12px;margin:0'>&copy; 2024 Nammatech. All rights reserved.</p>"
+                + "</div>"
+                + "</div>";
+        sendHtmlEmail(userEmail, subject, html);
+        log.info("Login OTP sent to user: {}", userEmail);
     }
 
     private void sendLoginOtpToOwner(String loginEmail, String otp) {

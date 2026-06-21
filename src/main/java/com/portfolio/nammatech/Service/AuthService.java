@@ -37,8 +37,14 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
             );
-            otpService.generateAndSendLoginOtp(request.getEmail());
-            return ResponseEntity.ok("OTP sent to app owner. Please verify to complete login.");
+            User user = userRepository.findByEmail(request.getEmail())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            boolean isFirstLogin = user.getLastLogin() == null;
+            otpService.generateAndSendLoginOtp(request.getEmail(), isFirstLogin);
+            String message = isFirstLogin
+                    ? "OTP sent to app owner. Please verify to complete login."
+                    : "OTP sent to your email. Please verify to complete login.";
+            return ResponseEntity.ok(message);
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ErrorResponse(LocalDateTime.now(), "Invalid email or password.", true));
@@ -54,6 +60,9 @@ public class AuthService {
 
             User user = userRepository.findByEmail(request.getEmail())
                     .orElseThrow(() -> new RuntimeException("User not found: " + request.getEmail()));
+
+            user.setLastLogin(LocalDateTime.now());
+            userRepository.save(user);
 
             UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
             String token = jwtUtil.generateToken(userDetails);
