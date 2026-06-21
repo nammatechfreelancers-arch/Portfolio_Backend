@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -29,9 +30,10 @@ public class ExperienceService {
     private final ExperienceMapper experienceMapper;
     private final UserRepository userRepository;
     private final SkillRepository skillRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
-    public ResponseEntity<?> create(ExperienceDto dto) {
+    public ResponseEntity<?> create(ExperienceDto dto, MultipartFile companyLogo) {
         try {
             User user = userRepository.findById(dto.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found: " + dto.getUserId()));
@@ -41,6 +43,8 @@ public class ExperienceService {
             entity.setUser(user);
             entity.setSkills(skills);
             entity.setCreatedAt(LocalDateTime.now());
+            if (companyLogo != null && !companyLogo.isEmpty())
+                entity.setCompanyLogo(cloudinaryService.uploadFile(companyLogo, "companies"));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(experienceMapper.toDto(experienceRepository.save(entity)));
         } catch (Exception e) {
@@ -73,14 +77,15 @@ public class ExperienceService {
     }
 
     @Transactional
-    public ResponseEntity<?> update(Long id, ExperienceDto dto) {
+    public ResponseEntity<?> update(Long id, ExperienceDto dto, MultipartFile companyLogo) {
         try {
             Experience entity = experienceRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Experience not found: " + id));
             experienceMapper.updateEntityFromDto(dto, entity);
-            if (dto.getSkillIds() != null) {
+            if (dto.getSkillIds() != null)
                 entity.setSkills(skillRepository.findByIdIn(dto.getSkillIds()));
-            }
+            if (companyLogo != null && !companyLogo.isEmpty())
+                entity.setCompanyLogo(cloudinaryService.uploadFile(companyLogo, "companies"));
             entity.setUpdatedAt(LocalDateTime.now());
             return ResponseEntity.ok(experienceMapper.toDto(experienceRepository.save(entity)));
         } catch (Exception e) {

@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -29,9 +30,10 @@ public class ProjectService {
     private final ProjectMapper projectMapper;
     private final UserRepository userRepository;
     private final SkillRepository skillRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
-    public ResponseEntity<?> create(ProjectDto dto) {
+    public ResponseEntity<?> create(ProjectDto dto, MultipartFile projectImage) {
         try {
             User user = userRepository.findById(dto.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found: " + dto.getUserId()));
@@ -41,6 +43,8 @@ public class ProjectService {
             entity.setUser(user);
             entity.setSkills(skills);
             entity.setCreatedAt(LocalDateTime.now());
+            if (projectImage != null && !projectImage.isEmpty())
+                entity.setProjectImage(cloudinaryService.uploadFile(projectImage, "projects"));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(projectMapper.toDto(projectRepository.save(entity)));
         } catch (Exception e) {
@@ -83,14 +87,15 @@ public class ProjectService {
     }
 
     @Transactional
-    public ResponseEntity<?> update(Long id, ProjectDto dto) {
+    public ResponseEntity<?> update(Long id, ProjectDto dto, MultipartFile projectImage) {
         try {
             Project entity = projectRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Project not found: " + id));
             projectMapper.updateEntityFromDto(dto, entity);
-            if (dto.getSkillIds() != null) {
+            if (dto.getSkillIds() != null)
                 entity.setSkills(skillRepository.findByIdIn(dto.getSkillIds()));
-            }
+            if (projectImage != null && !projectImage.isEmpty())
+                entity.setProjectImage(cloudinaryService.uploadFile(projectImage, "projects"));
             entity.setUpdatedAt(LocalDateTime.now());
             return ResponseEntity.ok(projectMapper.toDto(projectRepository.save(entity)));
         } catch (Exception e) {

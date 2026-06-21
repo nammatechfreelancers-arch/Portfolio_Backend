@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -25,15 +26,18 @@ public class CertificationService {
     private final CertificationRepository certificationRepository;
     private final CertificationMapper certificationMapper;
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
-    public ResponseEntity<?> create(CertificationDto dto) {
+    public ResponseEntity<?> create(CertificationDto dto, MultipartFile certificate) {
         try {
             User user = userRepository.findById(dto.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found: " + dto.getUserId()));
             Certification entity = certificationMapper.toEntity(dto);
             entity.setUser(user);
             entity.setCreatedAt(LocalDateTime.now());
+            if (certificate != null && !certificate.isEmpty())
+                entity.setCertificateUrl(cloudinaryService.uploadFile(certificate, "certifications"));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(certificationMapper.toDto(certificationRepository.save(entity)));
         } catch (Exception e) {
@@ -66,11 +70,13 @@ public class CertificationService {
     }
 
     @Transactional
-    public ResponseEntity<?> update(Long id, CertificationDto dto) {
+    public ResponseEntity<?> update(Long id, CertificationDto dto, MultipartFile certificate) {
         try {
             Certification entity = certificationRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Certification not found: " + id));
             certificationMapper.updateEntityFromDto(dto, entity);
+            if (certificate != null && !certificate.isEmpty())
+                entity.setCertificateUrl(cloudinaryService.uploadFile(certificate, "certifications"));
             entity.setUpdatedAt(LocalDateTime.now());
             return ResponseEntity.ok(certificationMapper.toDto(certificationRepository.save(entity)));
         } catch (Exception e) {

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import static com.portfolio.nammatech.ConstUrls.PortfolioUrlConst.PROJECTS;
 
@@ -17,9 +18,11 @@ public class ProjectController {
 
     private final ProjectService projectService;
 
-    @PostMapping
-    public ResponseEntity<?> create(@RequestBody ProjectDto dto) {
-        return projectService.create(dto);
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<?> create(
+            @RequestPart("data") ProjectDto dto,
+            @RequestPart(value = "projectImage", required = false) MultipartFile projectImage) {
+        return projectService.create(dto, projectImage);
     }
 
     @GetMapping("/user/{userId}")
@@ -37,9 +40,12 @@ public class ProjectController {
         return projectService.getById(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody ProjectDto dto) {
-        return projectService.update(id, dto);
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestPart("data") ProjectDto dto,
+            @RequestPart(value = "projectImage", required = false) MultipartFile projectImage) {
+        return projectService.update(id, dto, projectImage);
     }
 
     @DeleteMapping("/{id}")

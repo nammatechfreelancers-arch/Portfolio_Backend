@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import static com.portfolio.nammatech.ConstUrls.PortfolioUrlConst.CERTIFICATIONS;
 
@@ -17,9 +18,11 @@ public class CertificationController {
 
     private final CertificationService certificationService;
 
-    @PostMapping
-    public ResponseEntity<?> create(@RequestBody CertificationDto dto) {
-        return certificationService.create(dto);
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<?> create(
+            @RequestPart("data") CertificationDto dto,
+            @RequestPart(value = "certificate", required = false) MultipartFile certificate) {
+        return certificationService.create(dto, certificate);
     }
 
     @GetMapping("/user/{userId}")
@@ -32,9 +35,12 @@ public class CertificationController {
         return certificationService.getById(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody CertificationDto dto) {
-        return certificationService.update(id, dto);
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestPart("data") CertificationDto dto,
+            @RequestPart(value = "certificate", required = false) MultipartFile certificate) {
+        return certificationService.update(id, dto, certificate);
     }
 
     @DeleteMapping("/{id}")

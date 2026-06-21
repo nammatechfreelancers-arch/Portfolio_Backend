@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -25,9 +26,10 @@ public class ProfileService {
     private final ProfileRepository profileRepository;
     private final ProfileMapper profileMapper;
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
-    public ResponseEntity<?> create(ProfileDto dto) {
+    public ResponseEntity<?> create(ProfileDto dto, MultipartFile profileImage, MultipartFile coverImage, MultipartFile resume) {
         try {
             User user = userRepository.findById(dto.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found: " + dto.getUserId()));
@@ -38,6 +40,12 @@ public class ProfileService {
             Profile profile = profileMapper.toEntity(dto);
             profile.setUser(user);
             profile.setCreatedAt(LocalDateTime.now());
+            if (profileImage != null && !profileImage.isEmpty())
+                profile.setProfileImage(cloudinaryService.uploadFile(profileImage, "profiles"));
+            if (coverImage != null && !coverImage.isEmpty())
+                profile.setCoverImage(cloudinaryService.uploadFile(coverImage, "covers"));
+            if (resume != null && !resume.isEmpty())
+                profile.setResumeUrl(cloudinaryService.uploadFile(resume, "resumes"));
             return ResponseEntity.status(HttpStatus.CREATED).body(profileMapper.toDto(profileRepository.save(profile)));
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
@@ -71,11 +79,17 @@ public class ProfileService {
     }
 
     @Transactional
-    public ResponseEntity<?> update(Long id, ProfileDto dto) {
+    public ResponseEntity<?> update(Long id, ProfileDto dto, MultipartFile profileImage, MultipartFile coverImage, MultipartFile resume) {
         try {
             Profile profile = profileRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Profile not found: " + id));
             profileMapper.updateEntityFromDto(dto, profile);
+            if (profileImage != null && !profileImage.isEmpty())
+                profile.setProfileImage(cloudinaryService.uploadFile(profileImage, "profiles"));
+            if (coverImage != null && !coverImage.isEmpty())
+                profile.setCoverImage(cloudinaryService.uploadFile(coverImage, "covers"));
+            if (resume != null && !resume.isEmpty())
+                profile.setResumeUrl(cloudinaryService.uploadFile(resume, "resumes"));
             profile.setUpdatedAt(LocalDateTime.now());
             return ResponseEntity.ok(profileMapper.toDto(profileRepository.save(profile)));
         } catch (Exception e) {

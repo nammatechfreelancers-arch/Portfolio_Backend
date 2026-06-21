@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -25,15 +26,18 @@ public class SkillService {
     private final SkillRepository skillRepository;
     private final SkillMapper skillMapper;
     private final UserRepository userRepository;
+    private final CloudinaryService cloudinaryService;
 
     @Transactional
-    public ResponseEntity<?> create(SkillDto dto) {
+    public ResponseEntity<?> create(SkillDto dto, MultipartFile icon) {
         try {
             User user = userRepository.findById(dto.getUserId())
                     .orElseThrow(() -> new RuntimeException("User not found: " + dto.getUserId()));
             Skill entity = skillMapper.toEntity(dto);
             entity.setUser(user);
             entity.setCreatedAt(LocalDateTime.now());
+            if (icon != null && !icon.isEmpty())
+                entity.setIconUrl(cloudinaryService.uploadFile(icon, "skills"));
             return ResponseEntity.status(HttpStatus.CREATED).body(skillMapper.toDto(skillRepository.save(entity)));
         } catch (Exception e) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
@@ -65,11 +69,13 @@ public class SkillService {
     }
 
     @Transactional
-    public ResponseEntity<?> update(Long id, SkillDto dto) {
+    public ResponseEntity<?> update(Long id, SkillDto dto, MultipartFile icon) {
         try {
             Skill entity = skillRepository.findById(id)
                     .orElseThrow(() -> new RuntimeException("Skill not found: " + id));
             skillMapper.updateEntityFromDto(dto, entity);
+            if (icon != null && !icon.isEmpty())
+                entity.setIconUrl(cloudinaryService.uploadFile(icon, "skills"));
             entity.setUpdatedAt(LocalDateTime.now());
             return ResponseEntity.ok(skillMapper.toDto(skillRepository.save(entity)));
         } catch (Exception e) {

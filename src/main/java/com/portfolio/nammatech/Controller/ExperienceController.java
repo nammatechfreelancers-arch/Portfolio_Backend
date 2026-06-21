@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import static com.portfolio.nammatech.ConstUrls.PortfolioUrlConst.EXPERIENCES;
 
@@ -17,9 +18,11 @@ public class ExperienceController {
 
     private final ExperienceService experienceService;
 
-    @PostMapping
-    public ResponseEntity<?> create(@RequestBody ExperienceDto dto) {
-        return experienceService.create(dto);
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<?> create(
+            @RequestPart("data") ExperienceDto dto,
+            @RequestPart(value = "companyLogo", required = false) MultipartFile companyLogo) {
+        return experienceService.create(dto, companyLogo);
     }
 
     @GetMapping("/user/{userId}")
@@ -32,9 +35,12 @@ public class ExperienceController {
         return experienceService.getById(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody ExperienceDto dto) {
-        return experienceService.update(id, dto);
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestPart("data") ExperienceDto dto,
+            @RequestPart(value = "companyLogo", required = false) MultipartFile companyLogo) {
+        return experienceService.update(id, dto, companyLogo);
     }
 
     @DeleteMapping("/{id}")

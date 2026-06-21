@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import static com.portfolio.nammatech.ConstUrls.PortfolioUrlConst.SKILLS;
 
@@ -17,9 +18,11 @@ public class SkillController {
 
     private final SkillService skillService;
 
-    @PostMapping
-    public ResponseEntity<?> create(@RequestBody SkillDto dto) {
-        return skillService.create(dto);
+    @PostMapping(consumes = "multipart/form-data")
+    public ResponseEntity<?> create(
+            @RequestPart("data") SkillDto dto,
+            @RequestPart(value = "icon", required = false) MultipartFile icon) {
+        return skillService.create(dto, icon);
     }
 
     @GetMapping("/user/{userId}")
@@ -32,9 +35,12 @@ public class SkillController {
         return skillService.getById(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody SkillDto dto) {
-        return skillService.update(id, dto);
+    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestPart("data") SkillDto dto,
+            @RequestPart(value = "icon", required = false) MultipartFile icon) {
+        return skillService.update(id, dto, icon);
     }
 
     @DeleteMapping("/{id}")
